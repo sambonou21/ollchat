@@ -1,0 +1,16 @@
+{
+  "name": "ollchat-relay-node",
+  "version": "1.0.1",
+  "private": true,
+  "description": "Relais WebSocket OllChat (protocole v1) pour o2switch / cPanel / Passenger — zéro dépendance npm.",
+  "main": "app.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "self-test": "node app.js --self-test",
+    "stats": "node app.js --stats"
+  },
+  "license": "UNLICENSED"
+}

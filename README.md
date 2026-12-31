@@ -1,6 +1,6 @@
 # OllChat
 
-Messagerie chiffrée entre utilisateurs — texte, groupes et fichiers. Windows 10/11 (x64), PySide6 + `cryptography` + `websockets`. Client desktop + relais WebSocket auto-hébergeable (VPS ou Docker).
+Messagerie chiffrée entre utilisateurs — texte, groupes et fichiers. Windows 10/11 (x64), PySide6 + `cryptography` + `websockets`. Client desktop + relais WebSocket auto-hébergeable (VPS, Docker ou mutualisé o2switch/cPanel via `relay-node/`).
 
 Chiffrement **mode B hybride** : identité X25519, clés de conversation par ECDH + HKDF-SHA256, messages / groupes / fichiers scellés en AES-256-GCM côté client. Le relais authentifie, route et stocke des enveloppes opaques : il ne lit jamais le contenu.
 
@@ -69,7 +69,7 @@ journal `relay-local.log`, arrêt à la fermeture de la fenêtre.
 - `release.ps1 -NoUpload` construit le pack local dans `Releases\`.
 - Identifiant Velopack : `SWBS.OllChat`, exécutable `OllChat.exe`.
 - Dépôt : `sambonou21/ollchat`.
-- Hébergement du relais : voir `docs/HEBERGEMENT.md`. CGU : `docs/CGU.md`.
+- Hébergement du relais : voir `docs/HEBERGEMENT.md` (VPS / Docker) ou `relay-node/docs/O2SWITCH.md` (mutualisé o2switch / cPanel / Passenger, relais Node zéro dépendance). CGU : `docs/CGU.md`.
 
 ## Structure
 
@@ -84,6 +84,7 @@ journal `relay-local.log`, arrêt à la fermeture de la fenêtre.
 | `store.py` | SQLite local : profil, clé protégée, amis, groupes, messages déchiffrés, config JSON |
 | `dpapi.py` | Protection DPAPI de la clé privée (Windows) |
 | `relay/server.py` | Relais complet + self-test 67/67 |
+| `relay-node/` | Relais Node.js zéro dépendance (protocole v1) pour o2switch/cPanel/Passenger + self-test 75/75, `README.md`, `docs/O2SWITCH.md` |
 | `selftest.py` | Auto-test client intégré (`main.py --self-test`) |
 | `smoke_test.py` | Test de bout en bout : vrai relais + deux vraies fenêtres client |
 | `theme.py` | Identité, géométrie 1326×665, feuille de style, helpers |
