@@ -1,0 +1,15 @@
+.venv/
+build/
+dist/
+Releases/
+installer/
+marketing/
+__pycache__/
+*.spec
+*.pyc
+*.log
+*.db
+*.db-wal
+*.db-shm
+selftest-*.txt
+ui-selftest.png
