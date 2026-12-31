@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 import crypto_core as cc
 import engine
+from local_relay import RelaySupervisor
 from net import RelayConnection, RelayError
 from protocol import APP_VERSION, ERROR_MESSAGES, PLANS, plan_limits, valid_username, PASSWORD_MIN
 from store import Store, config_dir, load_config, preview_payload, save_config
@@ -1185,6 +1186,10 @@ class _ApiBridge(QObject):
     transfer = Signal(str, object, object)
 
 
+class _LocalRelayBridge(QObject):
+    ready = Signal(str, object)
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -1213,6 +1218,9 @@ class MainWindow(QMainWindow):
         self.api_bridge = _ApiBridge()
         self.api_bridge.done.connect(self._on_api_done)
         self.api_bridge.transfer.connect(self._on_transfer)
+        self.local_relay = RelaySupervisor()
+        self._relay_bridge = _LocalRelayBridge()
+        self._relay_bridge.ready.connect(self._net_connect)
 
         self.net.bridge.event.connect(self.on_event)
         self.net.bridge.state.connect(self.on_state)
@@ -1405,6 +1413,25 @@ class MainWindow(QMainWindow):
                 pass
 
     # ------------------------------------------------------------------ boot / auth
+    def _connect_with_local(self, url: str, frame: dict) -> None:
+        """Start the bundled loopback relay if needed, then open the connection."""
+        threading.Thread(target=self._ensure_relay_then_connect, args=(url, frame),
+                         name="relay-bootstrap", daemon=True).start()
+
+    def _ensure_relay_then_connect(self, url: str, frame: dict) -> None:
+        try:
+            self.local_relay.ensure(url)
+        except Exception:
+            pass
+        try:
+            self._relay_bridge.ready.emit(url, frame)
+        except RuntimeError:
+            pass
+
+    def _net_connect(self, url: str, frame: object) -> None:
+        if isinstance(frame, dict):
+            self.net.connect(url, frame)
+
     def _boot(self) -> None:
         last = self.cfg.get("last_username") or ""
         if not last:
@@ -1417,7 +1444,7 @@ class MainWindow(QMainWindow):
             self.priv = priv
             self.auth.set_busy(True, "Reconnexion…")
             self._intentional = False
-            self.net.connect(self.cfg["relay_url"], {"op": "auth", "token": token})
+            self._connect_with_local(self.cfg["relay_url"], {"op": "auth", "token": token})
         else:
             store.close()
 
@@ -1438,7 +1465,7 @@ class MainWindow(QMainWindow):
         self.cfg["relay_url"] = url
         save_config(self.cfg)
         self.auth.set_busy(True, "Connexion au relais…")
-        self.net.connect(url, {"op": "login", "username": username, "password": password, "device_id": "desktop"})
+        self._connect_with_local(url, {"op": "login", "username": username, "password": password, "device_id": "desktop"})
 
     def do_register(self, username: str, password: str, url: str) -> None:
         self._pending_password = password
@@ -1455,8 +1482,8 @@ class MainWindow(QMainWindow):
             self.auth.show_error(f"Erreur de génération de clé : {exc}")
             return
         self._pending_priv = priv
-        self.net.connect(url, {"op": "register", "username": username, "password": password,
-                               "pub_key": pub.hex(), "priv_wrapped": wrapped, "device_id": "desktop"})
+        self._connect_with_local(url, {"op": "register", "username": username, "password": password,
+                                       "pub_key": pub.hex(), "priv_wrapped": wrapped, "device_id": "desktop"})
 
     def on_state(self, name: str, detail: str) -> None:
         if name == "connecting":
@@ -1480,7 +1507,7 @@ class MainWindow(QMainWindow):
         token = self.store.token()
         if token:
             self._reconnect_timer.start()
-            self.net.connect(self.cfg["relay_url"], {"op": "auth", "token": token})
+            self._connect_with_local(self.cfg["relay_url"], {"op": "auth", "token": token})
 
     def _on_authenticated(self, res: dict) -> None:
         profile = res.get("profile") or {}
@@ -2288,6 +2315,10 @@ class MainWindow(QMainWindow):
             self.net.stop()
         except Exception:
             pass
+        try:
+            self.local_relay.stop()
+        except Exception:
+            pass
         if self.tray is not None:
             try:
                 self.tray.hide()
@@ -2302,6 +2333,9 @@ class MainWindow(QMainWindow):
 
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv if argv is None else argv)
+    if "--run-relay" in argv:
+        from local_relay import run_relay_cli
+        return run_relay_cli(argv[argv.index("--run-relay") + 1:])
     _set_app_user_model_id()
     app = QApplication(argv)
     app.setApplicationName(APP_NAME)

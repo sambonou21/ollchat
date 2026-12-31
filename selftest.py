@@ -336,6 +336,27 @@ def run_self_test(app: Any, report_path: str | None) -> int:
             lines.append(f"capture: {shot}")
         win.close()
         store_a.close()
+
+        # ---------------- local relay bootstrap --------------
+        import socket
+        import local_relay as lr
+        check("local target parsing",
+              lr.local_target("ws://127.0.0.1:8787") == ("127.0.0.1", 8787)
+              and lr.local_target("ws://localhost:8787") == ("localhost", 8787)
+              and lr.local_target("wss://relay.example.org") is None
+              and lr.local_target("ws://192.168.1.20:8787") is None)
+        probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        probe.bind(("127.0.0.1", 0))
+        free_port = probe.getsockname()[1]
+        probe.close()
+        sup = lr.RelaySupervisor()
+        started = sup.ensure(f"ws://127.0.0.1:{free_port}")
+        check("local relay auto-start on loopback", started and lr.port_open("127.0.0.1", free_port))
+        sup.stop()
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline and lr.port_open("127.0.0.1", free_port, 0.1):
+            time.sleep(0.05)
+        check("local relay stops with client", not lr.port_open("127.0.0.1", free_port, 0.2))
     except Exception as exc:  # noqa: BLE001
         import traceback
         check("unexpected exception", False, f"{type(exc).__name__}: {exc}")

@@ -9,7 +9,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QLabel, QPushButton
 
 APP_NAME = "OllChat"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 APP_TAGLINE = "Messagerie chiffrée entre utilisateurs — texte, groupes, fichiers"
 APP_USER_MODEL_ID = "SWBS.OllChat"
 

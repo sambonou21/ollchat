@@ -5,7 +5,7 @@ import re
 import secrets
 
 PROTO_VERSION = 1
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 
 DEFAULT_RELAY_URL = "ws://127.0.0.1:8787"
 DEFAULT_RELAY_PORT = 8787

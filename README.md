@@ -24,10 +24,11 @@ python -m venv .venv
 # icônes, favicons et fond
 .\.venv\Scripts\python.exe make_assets.py
 
-# relais local (terminal 1)
+# relais local (optionnel : si l'adresse est ws://127.0.0.1:8787, le client
+# démarre tout seul son relais embarqué et l'arrête à la fermeture)
 .\.venv\Scripts\python.exe relay\server.py --host 127.0.0.1 --port 8787 --db ollchat-relay.db
 
-# client (terminal 2)
+# client
 .\.venv\Scripts\python.exe main.py
 
 # auto-tests
@@ -39,7 +40,7 @@ python -m venv .venv
 ## Build
 
 ```powershell
-.\build.ps1              # PyInstaller one-dir + installateur Inno -> installer\OllChat-Setup-1.0.0.exe
+.\build.ps1              # PyInstaller one-dir + installateur Inno -> installer\OllChat-Setup-1.0.1.exe
 .\build.ps1 -SkipInstaller
 ```
 
@@ -54,7 +55,13 @@ OllChat.exe --self-test "$env:TEMP\ollchat-selftest-gele.txt"
 
 L'auto-test lance un relais in-process sur port éphémère : crypto X25519 / AES-GCM,
 inscription, amis, messages hors ligne, groupes, fichiers chiffrés + SHA-256,
-construction et rendu de la fenêtre 1326×665.
+construction et rendu de la fenêtre 1326×665, démarrage automatique du relais local
+(43 vérifications).
+
+Le client lance automatiquement son relais embarqué (`OllChat.exe --run-relay`)
+quand l'adresse du relais est sur la boucle locale (`ws://127.0.0.1:8787`,
+`localhost`, `::1`) et que rien n'écoute : base `%APPDATA%\OllChat\relay-local.db`,
+journal `relay-local.log`, arrêt à la fermeture de la fenêtre.
 
 ## Publication
 
@@ -70,6 +77,7 @@ construction et rendu de la fenêtre 1326×665.
 |---|---|
 | `main.py` | Fenêtre PySide6 : Auth, sidebar, chat, détails, dialogues, notifications, auto-test `--self-test` |
 | `net.py` | `RelayConnection` : boucle asyncio en thread daemon, requêtes id ↔ réponse, événements → signaux Qt |
+| `local_relay.py` | Démarrage auto du relais embarqué sur boucle locale (`--run-relay`), sonde de port, arrêt propre |
 | `engine.py` | Crypto client : clés DM, scellement des payloads, chiffrement / déchiffrement / upload des fichiers |
 | `crypto_core.py` | Primitives partagées client/relais : X25519, scrypt, HKDF, AES-GCM, wrap de clés |
 | `protocol.py` | Constantes protocole v1, plans, messages d'erreur, validateurs |

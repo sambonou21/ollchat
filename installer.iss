@@ -2,7 +2,7 @@
 ; Build: ISCC.exe installer.iss   (expects dist\OllChat\ from PyInstaller)
 
 #define MyAppName "OllChat"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Sam Web Business Services (SWBS)"
 #define MyAppExeName "OllChat.exe"
 
