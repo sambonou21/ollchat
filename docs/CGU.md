@@ -1,6 +1,6 @@
 # OllChat — Conditions générales d'utilisation
 
-Version 1.0.0 — en vigueur au 31 décembre 2026.
+Version 1.0.1 - en vigueur au 31 décembre 2026.
 
 ## 1. Objet
 
